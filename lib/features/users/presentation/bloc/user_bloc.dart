@@ -30,7 +30,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       print('UserBloc: Fetched ${users.length} users');
 
       if (users.isEmpty) {
-        emit(const UserEmpty(''));
+        emit(UserEmpty(allUsers: const [], searchQuery: ''));
       } else {
         final initialPagedUsers = users.take(pageSize).toList();
         emit(
@@ -59,19 +59,35 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     if (state is UserLoaded) {
       allUsersToSearchIn = (state as UserLoaded).allUsers;
     } else if (state is UserEmpty) {
-      return;
+      allUsersToSearchIn = (state as UserEmpty).allUsers;
     } else {
       return;
     }
 
-    final query = event.query.toLowerCase();
+    final query = event.query.trim().toLowerCase();
+    
+    // If query is empty, we restore the full list
+    if (query.isEmpty) {
+      final paged = allUsersToSearchIn.take(pageSize).toList();
+      emit(
+        UserLoaded(
+          allUsers: allUsersToSearchIn,
+          filteredUsers: allUsersToSearchIn,
+          pagedUsers: paged,
+          searchQuery: '',
+          currentPage: 1,
+          hasReachedMax: allUsersToSearchIn.length <= pageSize,
+        ),
+      );
+      return;
+    }
 
     final filtered = allUsersToSearchIn.where((user) {
       return user.name.toLowerCase().contains(query);
     }).toList();
 
     if (filtered.isEmpty) {
-      emit(UserEmpty(event.query));
+      emit(UserEmpty(allUsers: allUsersToSearchIn, searchQuery: event.query));
     } else {
       final paged = filtered.take(pageSize).toList();
       emit(

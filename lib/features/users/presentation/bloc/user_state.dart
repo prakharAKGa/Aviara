@@ -69,10 +69,11 @@ class UserError extends UserState {
 }
 
 class UserEmpty extends UserState {
+  final List<UserEntity> allUsers;
   final String searchQuery;
 
-  const UserEmpty(this.searchQuery);
+  const UserEmpty({required this.allUsers, required this.searchQuery});
 
   @override
-  List<Object?> get props => [searchQuery];
+  List<Object?> get props => [allUsers, searchQuery];
 }
